@@ -1,0 +1,6 @@
+build/
+__pycache__/
+*.pyc
+*.zip
+widget_config.json
+dist/
