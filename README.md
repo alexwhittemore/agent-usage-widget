@@ -48,9 +48,9 @@ The status line under the total shows each agent's state:
 - **in tools**: the agent is running a command or other tool
 - **idle**: every agent has finished its turn
 
-With **Keep on top** ticked (the default), the meter floats over every window
-and has no taskbar button. Untick it to let other windows cover it; it then
-gets a taskbar button so you can bring it back.
+With **Keep on top** ticked (the default), the meter floats over every window.
+Untick it to let other windows cover it; click its taskbar button to bring it
+back.
 
 ## How accurate is it?
 

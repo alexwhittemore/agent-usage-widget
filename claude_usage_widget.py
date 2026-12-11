@@ -479,6 +479,11 @@ class Widget:
             ctypes.windll.shcore.SetProcessDpiAwareness(2)
         except Exception:
             pass
+        try:  # its own taskbar button and icon, rather than grouping under Python's
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_NAME)
+        except Exception:
+            pass
         self.root = tk.Tk()
         self.k = self.root.winfo_fpixels("1i") / 96.0  # display scale factor
         self.W0, self.H0 = round(self.W * self.k), round(self.H * self.k)  # default size
@@ -610,22 +615,24 @@ class Widget:
         self._apply_top()
 
     def _apply_top(self):
-        """On top: float over everything, no taskbar button. Not on top: layer like a
-        normal window, with a taskbar button so it can be brought back when covered."""
-        top = self.on_top.get()
-        self.root.attributes("-topmost", top)
+        """Sets keep-on-top and gives the borderless window a normal taskbar button."""
+        self.root.attributes("-topmost", self.on_top.get())
         if os.name != "nt":
             return
         import ctypes
         u32 = ctypes.windll.user32
+        self.root.update_idletasks()  # map the window first, or Tk resets the style below
         hwnd = u32.GetParent(self.root.winfo_id())
         GWL_EXSTYLE, WS_EX_TOOLWINDOW, WS_EX_APPWINDOW = -20, 0x80, 0x40000
         style = u32.GetWindowLongW(hwnd, GWL_EXSTYLE)
-        new = (style & ~WS_EX_APPWINDOW | WS_EX_TOOLWINDOW) if top else (style & ~WS_EX_TOOLWINDOW | WS_EX_APPWINDOW)
+        new = style & ~WS_EX_TOOLWINDOW | WS_EX_APPWINDOW
         if new != style:
             u32.SetWindowLongW(hwnd, GWL_EXSTYLE, new)
-            self.root.withdraw()  # the taskbar only notices the change on re-show
-            self.root.after(10, self.root.deiconify)
+            # The taskbar only notices on re-show. Not Tk's withdraw/deiconify: Tk
+            # puts the tool-window style back on a borderless window when it maps it.
+            SW_HIDE, SW_SHOWNOACTIVATE = 0, 4
+            u32.ShowWindow(hwnd, SW_HIDE)
+            u32.ShowWindow(hwnd, SW_SHOWNOACTIVATE)
 
     # -- update loop ----------------------------------------------------
     def _tick(self):
